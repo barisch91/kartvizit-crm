@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Kartvizit CRM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--g:#00e87a;--bg:#090c12;--panel:rgba(255,255,255,.03);--border:rgba(255,255,255,.09);
+  --muted:#4e5f7a;--text:#dde4f0;--red:#ff5a5a;--yellow:#f59e0b;--safe:env(safe-area-inset-bottom,0px)}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;
+  min-height:100vh;padding-bottom:calc(80px + var(--safe));overflow-x:hidden}
+body::before{content:'';position:fixed;top:-80px;left:50%;transform:translateX(-50%);
+  width:700px;height:350px;background:radial-gradient(ellipse,rgba(0,232,122,.07) 0%,transparent 70%);
+  pointer-events:none;z-index:0}
+
+.wrap{max-width:700px;margin:0 auto;padding:32px 16px;position:relative;z-index:1}
+
+/* Header */
+.header{text-align:center;margin-bottom:24px}
+.badge{display:inline-block;padding:3px 12px;font-size:8px;letter-spacing:3px;color:var(--g);
+  border:1px solid rgba(0,232,122,.35);border-radius:2px;margin-bottom:12px;background:rgba(0,232,122,.07)}
+h1{font-size:clamp(22px,6vw,38px);font-weight:800;letter-spacing:-1px;margin-bottom:5px;
+  background:linear-gradient(125deg,#fff 20%,var(--g));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+.langs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.lp{padding:2px 8px;font-size:9px;border-radius:20px;
+  background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--muted)}
+
+/* API Box */
+.api-box{background:rgba(0,232,122,.04);border:1px solid rgba(0,232,122,.18);
+  border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.api-box p{font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.7}
+.api-box a{color:var(--g);text-decoration:none}
+.api-row{display:flex;gap:8px}
+#apiInput{flex:1;background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:8px;
+  padding:11px 12px;font-size:13px;color:var(--text);outline:none;font-family:inherit;
+  -webkit-appearance:none;transition:border-color .15s}
+#apiInput:focus{border-color:rgba(0,232,122,.5)}
+.btn{background:var(--g);border:none;border-radius:8px;padding:11px 18px;
+  font-size:13px;font-weight:700;cursor:pointer;color:#090c12;font-family:inherit;
+  -webkit-appearance:none;transition:opacity .15s;white-space:nowrap;min-height:44px}
+.btn:active{opacity:.75}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+#apiMsg{font-size:11px;margin-top:7px;min-height:15px}
+
+/* Drop / Upload zone */
+.dropzone{border:2px dashed rgba(0,232,122,.25);border-radius:14px;padding:32px 20px;
+  text-align:center;cursor:pointer;transition:all .2s;margin-bottom:16px;
+  background:var(--panel);-webkit-user-select:none;user-select:none}
+.dropzone.over{border-color:var(--g);background:rgba(0,232,122,.05)}
+.dz-icon{font-size:44px;margin-bottom:10px;line-height:1}
+.dz-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.dz-hint{font-size:11px;color:var(--muted);line-height:1.6}
+
+/* Camera button for mobile */
+.upload-btns{display:flex;gap:10px;margin-bottom:16px}
+.upload-btn{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:12px;
+  padding:16px 12px;text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none;
+  transition:all .15s;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.upload-btn:active{background:rgba(0,232,122,.06);border-color:rgba(0,232,122,.3)}
+.upload-btn .ub-icon{font-size:28px}
+.upload-btn .ub-label{font-size:11px;color:var(--muted)}
+
+/* Stage */
+#stageArea{margin-bottom:16px;display:none}
+.stage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-bottom:14px}
+.stage-card{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:rgba(0,0,0,.3)}
+.stage-card img{width:100%;height:70px;object-fit:cover;display:block}
+.sc-info{padding:5px 7px}
+.sc-name{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-size{font-size:8px;color:#2a3a50;margin-top:1px}
+.sc-remove{position:absolute;top:5px;right:5px;width:22px;height:22px;
+  background:rgba(255,90,90,.92);border:none;border-radius:50%;color:#fff;
+  font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-family:inherit;min-height:unset}
+.scan-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#scanBtn{flex:1;padding:15px;font-size:15px;letter-spacing:1px;
+  box-shadow:0 0 24px rgba(0,232,122,.35);min-height:52px}
+.btn-ghost{background:transparent;border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;
+  min-height:52px;-webkit-appearance:none}
+.btn-ghost:active{border-color:var(--red);color:var(--red)}
+#stageCount{font-size:11px;color:var(--muted);width:100%;text-align:center;margin-top:4px}
+
+/* Queue */
+#queueArea{margin-bottom:14px;display:none}
+.qrow{display:flex;align-items:flex-start;gap:8px;padding:9px 13px;border-radius:8px;
+  font-size:12px;margin-bottom:6px;flex-wrap:wrap}
+.qrow.waiting{border:1px solid rgba(245,158,11,.25);background:rgba(245,158,11,.06);color:var(--yellow)}
+.qrow.scanning{border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.1);color:var(--yellow)}
+.qrow.done{border:1px solid rgba(0,232,122,.3);background:rgba(0,232,122,.07);color:var(--g)}
+.qrow.error{border:1px solid rgba(255,90,90,.3);background:rgba(255,90,90,.07);color:var(--red)}
+.qname{font-weight:600}
+.qerr{font-size:10px;opacity:.9;word-break:break-all;width:100%;margin-top:3px}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+
+/* Toolbar */
+.toolbar{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.tcount{font-size:12px;color:var(--muted)}
+
+/* Cards */
+.ccard{border-radius:12px;overflow:hidden;border:1px solid var(--border);
+  background:var(--panel);margin-bottom:10px;transition:border-color .2s}
+.ccard.open{border-color:rgba(0,232,122,.35)}
+.chead{display:flex;align-items:center;gap:12px;padding:14px 15px;cursor:pointer;user-select:none}
+.cthumb{width:54px;height:34px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0}
+.cname{font-weight:700;font-size:14px}
+.csub{font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cactions{display:flex;gap:8px;align-items:center;flex-shrink:0;margin-left:auto}
+.ctoggle{font-size:12px;color:var(--muted)}
+.cdel{width:30px;height:30px;border:1px solid rgba(255,90,90,.25);border-radius:6px;
+  background:rgba(255,90,90,.07);color:var(--red);cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;font-family:inherit}
+.cinfo{padding:0 15px 13px;display:flex;flex-wrap:wrap;gap:10px}
+.cinfo span{font-size:11px;color:var(--muted)}
+.cform{padding:6px 15px 15px;border-top:1px solid var(--border)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.fcol.full{grid-column:1/-1}
+.flbl{font-size:9px;letter-spacing:2px;color:var(--g);margin-bottom:4px;text-transform:uppercase}
+.finp{width:100%;background:rgba(0,0,0,.45);border:1px solid var(--border);border-radius:6px;
+  padding:10px 10px;font-size:13px;color:var(--text);outline:none;font-family:inherit;
+  -webkit-appearance:none;transition:border-color .15s;min-height:42px}
+.finp:focus{border-color:rgba(0,232,122,.5)}
+
+/* Bottom bar */
+.bbar{margin-top:20px;padding:16px 18px;border-radius:12px;
+  border:1px solid rgba(0,232,122,.22);background:rgba(0,232,122,.05);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.binfo{font-size:13px;font-weight:700}
+.binfo small{display:block;font-size:11px;color:var(--muted);margin-top:2px;font-weight:400}
+
+/* Empty */
+#empty{text-align:center;padding:48px 0;color:#1c2536}
+.ei{font-size:54px;margin-bottom:12px;opacity:.3}
+
+/* Responsive */
+@media(min-width:500px){
+  .upload-btns{display:none}
+  .dropzone{display:block}
+}
+@media(max-width:499px){
+  .dropzone{display:none}
+  .fgrid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="badge">KARTVİZİT CRM • v4.0</div>
+    <h1>Kartvizit Tarayıcı</h1>
+    <p class="sub">Fotoğraf çek veya yükle → AI tara → Excel'e aktar</p>
+    <div class="langs" id="langs"></div>
+  </div>
+
+  <div class="api-box">
+    <p>🔑 Anthropic API anahtarınızı girin. Almak için: <a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a> → API Keys → Create Key<br>Anahtar yalnızca cihazınızda saklanır.</p>
+    <div class="api-row">
+      <input type="password" id="apiInput" placeholder="sk-ant-api03-..." autocomplete="off" inputmode="text"/>
+      <button class="btn" onclick="saveKey()">Kaydet</button>
+    </div>
+    <div id="apiMsg"></div>
+  </div>
+
+  <!-- Desktop: drag & drop -->
+  <div class="dropzone" id="drop" onclick="document.getElementById('fileGallery').click()"
+       ondragover="ev(event,true)" ondragleave="ev(event,false)" ondrop="onDrop(event)">
+    <div class="dz-icon">📇</div>
+    <div class="dz-title">Kartvizitleri buraya sürükle ya da tıkla</div>
+    <div class="dz-hint">PNG · JPG · JPEG · WEBP · Çoklu seçim</div>
+  </div>
+
+  <!-- Mobile: camera + gallery buttons -->
+  <div class="upload-btns">
+    <div class="upload-btn" onclick="document.getElementById('fileCamera').click()">
+      <div class="ub-icon">📸</div>
+      <div class="ub-label">Kamera</div>
+    </div>
+    <div class="upload-btn" onclick="document.getElementById('fileGallery').click()">
+      <div class="ub-icon">🖼️</div>
+      <div class="ub-label">Galeri</div>
+    </div>
+  </div>
+
+  <input type="file" id="fileCamera" accept="image/*" capture="environment"
+         style="display:none" onchange="addFiles(this.files);this.value=''"/>
+  <input type="file" id="fileGallery" multiple accept="image/png,image/jpeg,image/jpg,image/webp,image/*"
+         style="display:none" onchange="addFiles(this.files);this.value=''"/>
+
+  <div id="stageArea">
+    <div class="stage-grid" id="stageGrid"></div>
+    <div class="scan-row">
+      <button class="btn" id="scanBtn" onclick="startScan()">▶&nbsp; Tarama Yap</button>
+      <button class="btn-ghost" onclick="clearStage()">✕</button>
+    </div>
+    <div id="stageCount"></div>
+  </div>
+
+  <div id="queueArea"></div>
+
+  <div class="toolbar" id="toolbar" style="display:none">
+    <span class="tcount" id="tcount"></span>
+    <button class="btn" onclick="exportCSV()" style="padding:9px 18px;font-size:12px">↓ Excel'e Aktar</button>
+  </div>
+
+  <div id="cardList"></div>
+
+  <div class="bbar" id="bbar" style="display:none">
+    <div class="binfo" id="binfo"></div>
+    <button class="btn" onclick="exportCSV()">↓ CRM İndir</button>
+  </div>
+
+  <div id="empty"><div class="ei">📋</div><p style="font-size:12px">Henüz kartvizit taranmadı</p></div>
+</div>
+
+<script>
+document.getElementById('langs').innerHTML=
+  ["🇹🇷 TR","🇸🇦 AR","🇷🇺 RU","🇬🇷 GR","🇪🇸 ES","🇬🇧 EN","🇩🇪 DE","🇫🇷 FR","🇯🇵 JA","+ fazlası"]
+  .map(l=>`<span class="lp">${l}</span>`).join('');
+
+let apiKey=localStorage.getItem('crm_k')||'';
+let staged=[],qItems=[],cards=[],openId=null,scanning=false;
+
+if(apiKey){document.getElementById('apiInput').value=apiKey;showMsg('✓ Anahtar yüklendi','var(--g)');}
+
+function saveKey(){
+  const k=document.getElementById('apiInput').value.trim();
+  if(!k.startsWith('sk-')){showMsg('⚠ "sk-" ile başlamalı','var(--red)');return;}
+  apiKey=k;localStorage.setItem('crm_k',k);showMsg('✓ Kaydedildi','var(--g)');
+}
+function showMsg(t,c){const el=document.getElementById('apiMsg');el.textContent=t;el.style.color=c;}
+
+function ev(e,o){e.preventDefault();document.getElementById('drop').classList.toggle('over',o);}
+function onDrop(e){e.preventDefault();ev(e,false);addFiles(e.dataTransfer.files);}
+function fmt(b){return b>1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB';}
+
+function addFiles(files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp)$/i.test(f.name));
+  imgs.forEach(f=>{if(!staged.find(s=>s.file.name===f.name&&s.file.size===f.size))staged.push({file:f,url:URL.createObjectURL(f)});});
+  renderStage();
+}
+function removeStaged(i){URL.revokeObjectURL(staged[i].url);staged.splice(i,1);renderStage();}
+function clearStage(){staged.forEach(s=>URL.revokeObjectURL(s.url));staged=[];qItems=[];renderStage();renderQueue();}
+
+function renderStage(){
+  const area=document.getElementById('stageArea');
+  if(!staged.length){area.style.display='none';checkEmpty();return;}
+  area.style.display='block';
+  document.getElementById('empty').style.display='none';
+  document.getElementById('stageCount').textContent=staged.length+' görsel seçildi';
+  document.getElementById('stageGrid').innerHTML=staged.map((s,i)=>`
+    <div class="stage-card">
+      <img src="${s.url}" alt=""/>
+      <button class="sc-remove" onclick="removeStaged(${i})">×</button>
+      <div class="sc-info"><div class="sc-name">${esc(s.file.name)}</div><div class="sc-size">${fmt(s.file.size)}</div></div>
+    </div>`).join('');
+}
+
+function renderQueue(){
+  const area=document.getElementById('queueArea');
+  if(!qItems.length){area.style.display='none';return;}
+  area.style.display='block';
+  const ic=s=>s==='done'?'✓':s==='error'?'✗':s==='scanning'?'<span class="spin">⟳</span>':'◎';
+  area.innerHTML=qItems.map(it=>`
+    <div class="qrow ${it.status}">
+      ${ic(it.status)}<span class="qname">${esc(it.name.slice(0,30))}${it.name.length>30?'…':''}</span>
+      ${it.msg?`<span class="qerr">⚠ ${esc(it.msg)}</span>`:''}
+    </div>`).join('');
+}
+
+async function startScan(){
+  if(!staged.length||scanning)return;
+  if(!apiKey){alert('Lütfen önce API anahtarınızı girin.');return;}
+  scanning=true;
+  const btn=document.getElementById('scanBtn');
+  btn.disabled=true;btn.textContent='⟳  Taranıyor...';
+  const batch=[...staged];staged=[];renderStage();
+  qItems=batch.map(s=>({name:s.file.name,status:'waiting',msg:''}));renderQueue();
+
+  for(let i=0;i<batch.length;i++){
+    qItems[i].status='scanning';renderQueue();
+    try{
+      // Convert to base64
+      const b64=await toB64(batch[i].file);
+      const mime=batch[i].file.type||'image/jpeg';
+
+      const r=await fetch('/api/scan',{
+        method:'POST',
+        headers:{'content-type':'application/json','x-api-key':apiKey},
+        body:JSON.stringify({image:b64,mime})
+      });
+      const j=await r.json();
+      if(j.error)throw new Error(j.error);
+      cards.push({...parse(j.text),_id:Date.now()+i,_prev:batch[i].url});
+      qItems[i].status='done';
+    }catch(e){
+      URL.revokeObjectURL(batch[i].url);
+      qItems[i].status='error';qItems[i].msg=e.message;
+    }
+    renderQueue();renderCards();
+  }
+  scanning=false;btn.disabled=false;btn.textContent='▶  Tarama Yap';
+}
+
+function toB64(file){
+  return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(file);});
+}
+
+const PM={ad:['ad:','name:','first name:','اسم:','имя:','όνομα:','nombre:','prénom:','vorname:'],soyad:['soyad:','surname:','last name:','family name:','لقب:','фамилия:','επώνυμο:','apellido:','nom:'],sirket:['şirket:','sirket:','company:','شركة:','компания:','εταιρεία:','empresa:','société:','firma:'],unvan:['ünvan:','unvan:','title:','position:','منصب:','должность:','τίτλος:','cargo:','poste:'],telefon:['telefon:','phone:','tel:','mobile:','cell:','هاتف:','телефон:','τηλέφωνο:','teléfono:','téléphone:','mobil:'],email:['e-posta:','eposta:','email:','e-mail:','mail:','بريد:','correo:','courriel:'],adres:['adres:','address:','عنوان:','адрес:','διεύθυνση:','dirección:','adresse:'],website:['web:','website:','site:','www:','موقع:','сайт:','ιστοσελίδα:'],notlar:['notlar:','notes:','ملاحظات:','заметки:','σημειώσεις:','notas:']};
+const CITY={istanbul:'+90',ankara:'+90',izmir:'+90',bursa:'+90',antalya:'+90',berlin:'+49',hamburg:'+49',frankfurt:'+49',paris:'+33',london:'+44','new york':'+1','los angeles':'+1',toronto:'+1',rome:'+39',milan:'+39',madrid:'+34',barcelona:'+34','mexico city':'+52','buenos aires':'+54',москва:'+7',moscow:'+7',kyiv:'+380',dubai:'+971','abu dhabi':'+971',riyadh:'+966',jeddah:'+966',الرياض:'+966',جدة:'+966',cairo:'+20',القاهرة:'+20',amman:'+962',doha:'+974',kuwait:'+965',beirut:'+961',casablanca:'+212',athens:'+30',αθήνα:'+30',thessaloniki:'+30',amsterdam:'+31',zurich:'+41',vienna:'+43',beijing:'+86',tokyo:'+81',seoul:'+82',mumbai:'+91',sydney:'+61'};
+const CTRY={turkey:'+90',türkiye:'+90',germany:'+49',france:'+33',italy:'+39',spain:'+34',españa:'+34',mexico:'+52',argentina:'+54',russia:'+7',россия:'+7',ukraine:'+380','saudi arabia':'+966',السعودية:'+966',uae:'+971','الإمارات':'+971',egypt:'+20',مصر:'+20',jordan:'+962',qatar:'+974',morocco:'+212',greece:'+30',ελλάδα:'+30','united kingdom':'+44',uk:'+44','united states':'+1',usa:'+1',netherlands:'+31',switzerland:'+41',austria:'+43',china:'+86',japan:'+81','south korea':'+82',india:'+91',australia:'+61',canada:'+1',brazil:'+55',portugal:'+351'};
+
+function dCode(t){const l=(t||'').toLowerCase();for(const[k,v]of Object.entries(CITY))if(l.includes(k))return v;for(const[k,v]of Object.entries(CTRY))if(l.includes(k))return v;return null;}
+function nPhone(raw,code){if(!raw)return raw;let d=raw.replace(/[^\d+]/g,'');if(!d.startsWith('+')){if(d.startsWith('00'))d='+'+d.slice(2);else if(code){const n=code.replace('+','');d=d.startsWith(n)?'+'+d:code+d;}}if(d.startsWith('+90')&&d.length===13)return`+90 ${d.slice(3,6)} ${d.slice(6,9)} ${d.slice(9,11)} ${d.slice(11)}`;if(d.startsWith('+1')&&d.length===12)return`+1 (${d.slice(2,5)}) ${d.slice(5,8)}-${d.slice(8)}`;return d.replace(/(\+\d{1,3})(\d{3})(\d{3,4})(\d+)/,'$1 $2 $3 $4');}
+function parse(text){const r={ad:'',soyad:'',sirket:'',unvan:'',telefon:'',email:'',adres:'',website:'',notlar:''};for(const line of text.split('\n').map(l=>l.trim()).filter(Boolean)){const low=line.toLowerCase();for(const[f,ps]of Object.entries(PM)){if(ps.some(p=>low.startsWith(p))){const v=line.slice(line.indexOf(':')+1).trim();if(v&&!r[f])r[f]=v;break;}}}const code=dCode((r.adres||'')+' '+(r.notlar||'')+' '+text);if(r.telefon)r.telefon=nPhone(r.telefon,code);return r;}
+
+const CF=[{k:'ad',l:'Ad'},{k:'soyad',l:'Soyad'},{k:'sirket',l:'Şirket'},{k:'unvan',l:'Ünvan'},{k:'telefon',l:'Telefon'},{k:'email',l:'E-posta'},{k:'website',l:'Website'}];
+
+function renderCards(){
+  const list=document.getElementById('cardList'),tb=document.getElementById('toolbar'),bb=document.getElementById('bbar');
+  checkEmpty();
+  if(!cards.length){tb.style.display='none';bb.style.display='none';list.innerHTML='';return;}
+  tb.style.display='flex';bb.style.display='flex';
+  document.getElementById('tcount').textContent=`${cards.length} kişi · tıklayarak düzenle`;
+  document.getElementById('binfo').innerHTML=`${cards.length} kişi hazır<small>CSV — Excel &amp; Google Sheets</small>`;
+  list.innerHTML=cards.map(c=>{
+    const open=openId===c._id,name=[c.ad,c.soyad].filter(Boolean).join(' ')||'İsimsiz',sub=[c.unvan,c.sirket].filter(Boolean).join(' · ');
+    const info=(!open&&(c.telefon||c.email||c.adres))?`<div class="cinfo">${c.telefon?`<span>📞 ${esc(c.telefon)}</span>`:''}${c.email?`<span>✉ ${esc(c.email)}</span>`:''}${c.adres?`<span>📍 ${esc(c.adres.slice(0,55))}${c.adres.length>55?'…':''}</span>`:''}</div>`:'';
+    const form=open?`<div class="cform"><div class="fgrid">${CF.map(({k,l})=>`<div class="fcol"><div class="flbl">${l}</div><input class="finp" value="${esc(c[k]||'')}" oninput="editC(${c._id},'${k}',this.value)"/></div>`).join('')}<div class="fcol full"><div class="flbl">Adres</div><input class="finp" value="${esc(c.adres||'')}" oninput="editC(${c._id},'adres',this.value)"/></div><div class="fcol full"><div class="flbl">Notlar</div><input class="finp" value="${esc(c.notlar||'')}" oninput="editC(${c._id},'notlar',this.value)"/></div></div></div>`:'';
+    return `<div class="ccard${open?' open':''}" id="cc${c._id}"><div class="chead" onclick="toggleC(${c._id})">${c._prev?`<img class="cthumb" src="${c._prev}" alt=""/>`:''}<div style="flex:1;min-width:0"><div class="cname">${esc(name)}</div>${sub?`<div class="csub">${esc(sub)}</div>`:''}</div><div class="cactions"><span class="ctoggle">${open?'▲':'▼'}</span><button class="cdel" onclick="event.stopPropagation();delC(${c._id})">×</button></div></div>${info}${form}</div>`;
+  }).join('');
+}
+
+function checkEmpty(){document.getElementById('empty').style.display=(!cards.length&&!staged.length)?'block':'none';}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toggleC(id){openId=openId===id?null:id;renderCards();}
+function delC(id){cards=cards.filter(c=>c._id!==id);if(openId===id)openId=null;renderCards();}
+function editC(id,k,v){const c=cards.find(c=>c._id===id);if(c)c[k]=v;}
+
+function exportCSV(){
+  if(!cards.length)return;
+  const H=['Ad','Soyad','Şirket','Ünvan','Telefon','E-posta','Adres','Website','Notlar'];
+  const e=v=>`"${(v||'').replace(/"/g,'""')}"`;
+  const csv='\uFEFF'+H.join(';')+'\n'+cards.map(r=>[r.ad,r.soyad,r.sirket,r.unvan,r.telefon,r.email,r.adres,r.website,r.notlar].map(e).join(';')).join('\n');
+  Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),download:'kartvizit_crm.csv'}).click();
+}
+
+renderCards();
+</script>
+</body>
+</html>
